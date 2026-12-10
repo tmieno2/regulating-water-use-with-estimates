@@ -2,7 +2,7 @@
 title: "Numbers in the text, supplementary calculations and the two-farmer examples"
 ---
 
-This file computes, from the results of `Code/1_simulation.qmd`, the numbers quoted in the text, Supplementary Tables 2 and 3, the calculations of Supplementary Notes 1, 2 and 4, the exact calculations behind Supplementary Figs. 4, 5 and 7, and the two-farmer examples of Figures 1, 3 and 4. It takes a few minutes.
+This file computes, from the results of `Code/1_simulation.qmd`, the numbers quoted in the text, Supplementary Tables 2 and 3, the calculations of Supplementary Notes 1, 2 and 4, the exact calculations behind Supplementary Figs. 4, 5 and 7 and Supplementary Table 6 (errors in assessed need), and the two-farmer examples of Figures 1, 3 and 4. It takes a few minutes.
 
 ```{r}
 #| include: false
@@ -467,6 +467,44 @@ stopifnot(
 )
 
 need_based_at_8[, .(prod_het, u_dev, gap_uniform_water, gap_need_water, extra_cost_uniform, extra_cost_need, need_proxy_vs_uniform_water)] %>% rounded()
+```
+
+## Errors in assessed need (Supplementary Table 6)
+
+The allowances above assume that the regulator knows each farmer's unconstrained use. Here each allowance is also multiplied by an error in assessed need that is uniform between 1 - g and 1 + g, unrelated to demand and to the ratio of estimated to actual use. The effective limit is the share times unconstrained use times a factor: the need error under a water quota, and the need error divided by the ratio of estimated to actual use under a proxy quota. Each farmer is evaluated at 1,000 equally likely values of that factor (one from each block of 1,000 of the 1,000 x 1,000 equally likely pairs), and the share is set so that average use is exactly 8 inches. Under trading, the initial allowances change only payments between farmers, not water use, so errors in assessed need cost nothing there.
+
+```{r}
+#--- equally likely values of (need error) / (ratio of estimated to actual use); h = 0 gives the need error alone ---#
+factor_points <- function(g, h) {
+  pairs <- sort(outer(error_points(g, "Uniform"), 1 / error_points(h, "Uniform")))
+  pairs[(seq_len(n_points) - 1) * n_points + n_points / 2]
+}
+
+need_error_at_8 <-
+  CJ(prod_het = hets, g = c(0, 0.1, 0.3, 0.5), h = c(0, 0.1, 0.3, 0.5), sorted = FALSE) %>%
+  .[, {
+    f <- farmers_of(prod_het)
+    f_all <- f[rep(seq_len(nrow(f)), each = n_points), ]
+    k <- rep(factor_points(g, h), times = nrow(f))
+    use <- \(s) pmin(f_all$opt_w, s * f_all$opt_w * k)
+    s <- uniroot(\(s) mean(use(s)) - 8, c(0.05, 3), tol = 1e-10)$root
+    .(profit = mean(profit_of(use(s), f_all)))
+  }, by = .(prod_het, g, h)] %>%
+  .[, best := best_at_8[prod_het]] %>%
+  .[, water := profit[h == 0], by = .(prod_het, g)] %>%
+  #--- shortfall of the water quota from the best possible profit, and extra cost of the proxy quota ---#
+  .[, `:=`(gap_water = best - water, extra_cost = water - profit)]
+
+saveRDS(need_error_at_8, here::here("Results/need_error.rds"))
+
+#--- check: with no need error, the results match the allowances in proportion to need above ---#
+check <- need_error_at_8[g == 0 & h > 0][need_based_at_8, on = .(prod_het, h = u_dev)]
+stopifnot(
+  check[, max(abs(gap_water - gap_need_water))] < 0.05,
+  check[, max(abs(extra_cost - extra_cost_need))] < 0.05
+)
+
+dcast(need_error_at_8, prod_het + g + gap_water ~ h, value.var = "extra_cost") %>% rounded()
 ```
 
 ## Two-farmer examples (Figures 1, 3 and 4)

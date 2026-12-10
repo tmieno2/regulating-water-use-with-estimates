@@ -8,7 +8,7 @@ Code and data that reproduce every number, table and figure in "Regulating water
 |---|---|---|
 | `Code/0_functions.qmd` | Prices, production functions and simulation functions, loaded by the other files. Rendering it runs checks of the functions. | Nothing |
 | `Code/1_simulation.qmd` | Simulates three populations of 1,000 farmers under a quota on water use and a quota on estimated water use, with and without trading. | `Results/` |
-| `Code/2_calculations.qmd` | Numbers quoted in the text, Supplementary Tables 1 to 3, Supplementary Notes 1, 2 and 4, exact calculations for errors related to water demand, for the two senses of an unbiased estimate and for allowances in proportion to water need (Supplementary Figs. 4, 5 and 7), and the two-farmer examples. | `Results/` |
+| `Code/2_calculations.qmd` | Numbers quoted in the text, Supplementary Tables 1 to 3 and 6, Supplementary Notes 1, 2, 4 and 6, exact calculations for errors related to water demand, for the two senses of an unbiased estimate and for allowances in proportion to water need (Supplementary Figs. 4, 5 and 7), and the two-farmer examples. | `Results/` |
 | `Code/3_figures.qmd` | Figures 1 to 6 and Supplementary Figs. 1 to 5 and 7. | `Figures/` |
 | `Code/4_well_records.qmd` | Downloads the Nebraska well and power records and the well registry, and builds the tables that step 5 pairs. | `Data/raw/`, `Results/` |
 | `Code/5_energy_estimates.qmd` | Pairs wells with electricity records (only if step 4 has been run) and compares an electricity-based estimate with metered pumping (Supplementary Note 3, Supplementary Fig. 6). | `Results/`, `Figures/` |

@@ -269,7 +269,7 @@ need_based_data <-
 g_profit_need <-
   ggplot(data = need_based_data) +
   geom_line(aes(y = profit, x = w, color = policy, linetype = policy)) +
-  facet_grid(prod_het ~ u_dev, labeller = panel_labels, scales = "free_y") +
+  facet_grid(u_dev ~ prod_het, labeller = panel_labels) +
   ylab("Profit ($/acre)") +
   xlab("Realized Water Use (inches)") +
   scale_color_manual(values = setNames(pal_measure[c("Water", "Proxy", "Water", "Proxy")], need_labels), name = NULL) +
@@ -279,7 +279,7 @@ g_profit_need <-
   theme_bw() +
   theme(legend.position = "bottom", legend.key.width = unit(1.2, "cm"), panel.grid.minor = element_blank(), panel.spacing.y = unit(1, "lines"))
 
-ggsave(fig("g_profit_need.png"), g_profit_need, height = 6, width = 6.5, dpi = 400)
+ggsave(fig("g_profit_need.png"), g_profit_need, height = 7, width = 5.5, dpi = 400)
 ```
 
 ## Two-farmer examples (Figures 1, 3 and 4)
