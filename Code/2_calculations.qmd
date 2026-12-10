@@ -2,7 +2,7 @@
 title: "Numbers in the text, supplementary calculations and the two-farmer examples"
 ---
 
-This file computes, from the results of `Code/1_simulation.qmd`, the numbers quoted in the text, Supplementary Tables 2 and 3, the calculations of Supplementary Notes 1, 2 and 4, the exact calculations behind Supplementary Figs. 4 and 5, and the two-farmer examples of Figures 1, 3 and 4. It takes a few minutes.
+This file computes, from the results of `Code/1_simulation.qmd`, the numbers quoted in the text, Supplementary Tables 2 and 3, the calculations of Supplementary Notes 1, 2 and 4, the exact calculations behind Supplementary Figs. 4, 5 and 7, and the two-farmer examples of Figures 1, 3 and 4. It takes a few minutes.
 
 ```{r}
 #| include: false
@@ -401,6 +401,72 @@ stopifnot(
 )
 
 dcast(demand_relation_at_8, prod_het + u_dev ~ policy, value.var = "extra_cost") %>% rounded()
+```
+
+## Allowances in proportion to water need (Supplementary Fig. 7)
+
+Instead of the same allowance for every farmer, each farmer's allowance is the same share of its unconstrained use. Under a water quota the farmer uses that allowance; under a proxy quota the allowance is in units of estimated use, so the effective limit is the allowance divided by the farmer's ratio of estimated to actual use, which is unrelated to demand as in the main simulations. Each farmer is evaluated at the 1,000 equally likely values of the ratio, so results are exact. The best possible profit at a given average use is that of water-quota trading, at which every farmer's marginal profit of water is the same.
+
+```{r}
+shares <- seq(0.4, 1.2, by = 0.0025)
+
+need_based <-
+  CJ(prod_het = hets, u_dev = c(0.1, 0.3, 0.5), sorted = FALSE) %>%
+  .[, {
+    f <- farmers_of(prod_het)
+    f_all <- f[rep(seq_len(nrow(f)), each = n_points), ]
+    eta <- rep(error_points(u_dev, "Uniform"), times = nrow(f))
+    curve <- \(use) rbindlist(lapply(shares, \(s) {
+      w <- use(s)
+      data.table(share = s, w = mean(w), profit = mean(profit_of(w, if (length(w) == nrow(f)) f else f_all)))
+    }))
+    rbind(
+      curve(\(s) s * f$opt_w)[, policy := "Water quota in proportion to need"],
+      curve(\(s) pmin(f_all$opt_w, s * f_all$opt_w / eta))[, policy := "Proxy quota in proportion to need"]
+    )
+  }, by = .(prod_het, u_dev)]
+
+#--- at 8 inches of realized use: the uniform quotas are the exact curves of Supplementary Fig. 4 (errors unrelated to
+#    demand) for the two populations that differ, and the simulation for identical farmers ---#
+best_at_8 <- sapply(hets, \(het) {
+  f <- farmers_of(het)
+  r <- uniroot(\(r) mean(use_at_price(r, f)) - 8, c(0, 500), tol = 1e-10)$root
+  mean(profit_of(use_at_price(r, f), f))
+})
+
+uniform_at_8 <-
+  rbind(
+    demand_relation_at_8[policy == "Unrelated to demand", .(prod_het, u_dev, uniform_water = `Water quota`, uniform_proxy = profit_proxy)],
+    loss_table[prod_het == "Zero", .(prod_het, u_dev, uniform_water = profit_water, uniform_proxy = profit_proxy)]
+  )
+
+need_based_at_8 <-
+  need_based[w >= 7 & w <= 11, .(profit_8 = at(w, profit, 8)), by = .(prod_het, u_dev, policy)] %>%
+  dcast(prod_het + u_dev ~ policy, value.var = "profit_8") %>%
+  setnames(c("Water quota in proportion to need", "Proxy quota in proportion to need"), c("need_water", "need_proxy")) %>%
+  uniform_at_8[., on = c("prod_het", "u_dev")] %>%
+  .[, best := best_at_8[as.character(prod_het)]] %>%
+  .[, `:=`(
+    #--- shortfall of each water quota from the best possible profit ---#
+    gap_uniform_water = best - uniform_water,
+    gap_need_water = best - need_water,
+    #--- extra cost of the proxy quota relative to the water quota of the same kind ---#
+    extra_cost_uniform = uniform_water - uniform_proxy,
+    extra_cost_need = need_water - need_proxy,
+    #--- a proxy quota in proportion to need against a uniform water quota (positive: the proxy quota does better) ---#
+    need_proxy_vs_uniform_water = need_proxy - uniform_water
+  )]
+
+saveRDS(list(curves = need_based[w >= 7 & w <= 11, ], at_8 = need_based_at_8), here::here("Results/need_based.rds"))
+
+#--- checks: with identical farmers, allowances in proportion to need are the uniform allowances, and the exact
+#    extra cost matches the simulation ---#
+stopifnot(
+  need_based_at_8[prod_het == "Zero", max(abs(gap_need_water))] < 0.01,
+  need_based_at_8[prod_het == "Zero", max(abs(extra_cost_need - extra_cost_uniform))] < 0.25
+)
+
+need_based_at_8[, .(prod_het, u_dev, gap_uniform_water, gap_need_water, extra_cost_uniform, extra_cost_need, need_proxy_vs_uniform_water)] %>% rounded()
 ```
 
 ## Two-farmer examples (Figures 1, 3 and 4)

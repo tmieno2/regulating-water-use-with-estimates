@@ -2,7 +2,7 @@
 title: "Figures from the simulation"
 ---
 
-This file draws Figures 1 to 6 and Supplementary Figs. 1 to 5 from the results of `Code/1_simulation.qmd` and `Code/2_calculations.qmd`, and saves them in `Figures/`.
+This file draws Figures 1 to 6 and Supplementary Figs. 1 to 5 and 7 from the results of `Code/1_simulation.qmd` and `Code/2_calculations.qmd`, and saves them in `Figures/`.
 
 ```{r}
 #| include: false
@@ -251,6 +251,35 @@ g_quota_target_def <-
   )
 
 ggsave(fig("g_quota_target_def.png"), g_quota_target_def, height = 7, width = 6, dpi = 400)
+```
+
+## Allowances in proportion to water need (Supplementary Fig. 7)
+
+```{r}
+need_labels <- c("Water quota, uniform", "Proxy quota, uniform", "Water quota in proportion to need", "Proxy quota in proportion to need")
+
+need_based_data <-
+  rbind(
+    demand_relation_data[policy %in% relation_labels[1:2], .(prod_het, u_dev, w, profit, policy = need_labels[match(policy, relation_labels)])],
+    readRDS(here::here("Results/need_based.rds"))$curves[prod_het != "Zero", .(prod_het, u_dev, w, profit, policy)]
+  ) %>%
+  .[, policy := factor(policy, levels = need_labels)] %>%
+  .[, prod_het := factor(prod_het, c("Medium", "High"))]
+
+g_profit_need <-
+  ggplot(data = need_based_data) +
+  geom_line(aes(y = profit, x = w, color = policy, linetype = policy)) +
+  facet_grid(prod_het ~ u_dev, labeller = panel_labels, scales = "free_y") +
+  ylab("Profit ($/acre)") +
+  xlab("Realized Water Use (inches)") +
+  scale_color_manual(values = setNames(pal_measure[c("Water", "Proxy", "Water", "Proxy")], need_labels), name = NULL) +
+  scale_linetype_manual(values = setNames(c("solid", "solid", "dashed", "dashed"), need_labels), name = NULL) +
+  scale_x_continuous(breaks = 7:11) +
+  guides(color = guide_legend(ncol = 2), linetype = guide_legend(ncol = 2)) +
+  theme_bw() +
+  theme(legend.position = "bottom", legend.key.width = unit(1.2, "cm"), panel.grid.minor = element_blank(), panel.spacing.y = unit(1, "lines"))
+
+ggsave(fig("g_profit_need.png"), g_profit_need, height = 6, width = 6.5, dpi = 400)
 ```
 
 ## Two-farmer examples (Figures 1, 3 and 4)
