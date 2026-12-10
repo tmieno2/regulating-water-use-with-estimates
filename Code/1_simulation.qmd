@@ -75,7 +75,7 @@ results_w <-
 
 ## Proxy quota and proxy-quota trading
 
-Each parameter set is simulated with 100 draws of the errors, and each gets its own random seed. The seeds are drawn in turn for 275 slots per population: three for each quota and nonzero error level, and two for an error level of 0. The 75 sets below use the third slot of each nonzero error level. The other slots belonged to cases that versions 1.0 and 1.1 of this code also simulated (errors related to water demand, which `Code/2_calculations.qmd` now computes exactly). Drawing the seeds for all the slots keeps the random draws, and hence every result, the same as in those versions.
+Each parameter set is simulated with 100 draws of the errors, and each gets its own random seed. The seeds are drawn in turn for 275 slots per population: three for each quota and nonzero error level, and two for an error level of 0. The 75 sets below use the third slot of each nonzero error level. The other slots belonged to cases that versions 1.0 and 1.1 of this code also simulated (errors related to water demand, which `Code/2_calculations.qmd` now computes by numerical integration). Drawing the seeds for all the slots keeps the random draws, and hence every result, the same as in those versions.
 
 ```{r}
 seed_slots <-

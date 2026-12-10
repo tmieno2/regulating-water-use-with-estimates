@@ -2,7 +2,7 @@
 title: "Numbers in the text, supplementary calculations and the two-farmer examples"
 ---
 
-This file computes, from the results of `Code/1_simulation.qmd`, the numbers quoted in the text, Supplementary Tables 2 and 3, the calculations of Supplementary Notes 1, 2 and 4, the exact calculations behind Supplementary Figs. 4, 5 and 7 and Supplementary Table 6 (errors in assessed need), and the two-farmer examples of Figures 1, 3 and 4. It takes a few minutes.
+This file computes, from the results of `Code/1_simulation.qmd`, the numbers quoted in the text, Supplementary Tables 2 and 3, the calculations of Supplementary Notes 1, 2 and 4, the calculations by numerical integration behind Supplementary Figs. 4, 5 and 7 and Supplementary Table 6 (errors in assessed need), and the two-farmer examples of Figures 1, 3 and 4. It takes a few minutes.
 
 ```{r}
 #| include: false
@@ -353,7 +353,7 @@ rounded(error_form_check, 3)
 
 ## Errors related to water demand (Supplementary Fig. 4)
 
-The same set of ratios of estimated to actual use is given to the farmers in three ways, so that only the relation with water demand changes, not the size or the average of the errors. The set is the 1,000 equally likely values of a ratio uniform on [1 - h, 1 + h] (midpoints of equal-probability intervals). It is given to farmers in order of their unconstrained use, so that the farmers with the highest demand have the lowest ratios (they are under-estimated) or the highest ratios (they are over-estimated); or each farmer's ratio is unrelated to its demand, as in the main simulations, in which case each farmer is evaluated at all 1,000 values. Results are computed exactly for proxy quotas from 5 to 16 inches and for the water quota, and shown for realized use from 7 to 11 inches.
+The same set of ratios of estimated to actual use is given to the farmers in three ways, so that only the relation with water demand changes, not the size or the average of the errors. The set is the 1,000 equally likely values of a ratio uniform on [1 - h, 1 + h] (midpoints of equal-probability intervals). It is given to farmers in order of their unconstrained use, so that the farmers with the highest demand have the lowest ratios (they are under-estimated) or the highest ratios (they are over-estimated); or each farmer's ratio is unrelated to its demand, as in the main simulations, in which case each farmer is evaluated at all 1,000 values. Results are computed by numerical integration for proxy quotas from 5 to 16 inches and for the water quota, and shown for realized use from 7 to 11 inches.
 
 ```{r}
 relation_cases <- function(f, h) {
@@ -405,7 +405,7 @@ dcast(demand_relation_at_8, prod_het + u_dev ~ policy, value.var = "extra_cost")
 
 ## Allowances in proportion to water need (Supplementary Fig. 7)
 
-Instead of the same allowance for every farmer, each farmer's allowance is the same share of its unconstrained use. Under a water quota the farmer uses that allowance; under a proxy quota the allowance is in units of estimated use, so the effective limit is the allowance divided by the farmer's ratio of estimated to actual use, which is unrelated to demand as in the main simulations. Each farmer is evaluated at the 1,000 equally likely values of the ratio, so results are exact. The best possible profit at a given average use is that of water-quota trading, at which every farmer's marginal profit of water is the same.
+Instead of the same allowance for every farmer, each farmer's allowance is the same share of its unconstrained use. Under a water quota the farmer uses that allowance; under a proxy quota the allowance is in units of estimated use, so the effective limit is the allowance divided by the farmer's ratio of estimated to actual use, which is unrelated to demand as in the main simulations. Each farmer is evaluated at the 1,000 equally likely values of the ratio (numerical integration). The best possible profit at a given average use is that of water-quota trading, at which every farmer's marginal profit of water is the same.
 
 ```{r}
 shares <- seq(0.4, 1.2, by = 0.0025)
@@ -426,7 +426,7 @@ need_based <-
     )
   }, by = .(prod_het, u_dev)]
 
-#--- at 8 inches of realized use: the uniform quotas are the exact curves of Supplementary Fig. 4 (errors unrelated to
+#--- at 8 inches of realized use: the uniform quotas are the curves of Supplementary Fig. 4 (errors unrelated to
 #    demand) for the two populations that differ, and the simulation for identical farmers ---#
 best_at_8 <- sapply(hets, \(het) {
   f <- farmers_of(het)
@@ -471,7 +471,7 @@ need_based_at_8[, .(prod_het, u_dev, gap_uniform_water, gap_need_water, extra_co
 
 ## Errors in assessed need (Supplementary Table 6)
 
-The allowances above assume that the regulator knows each farmer's unconstrained use. Here each allowance is also multiplied by an error in assessed need that is uniform between 1 - g and 1 + g, unrelated to demand and to the ratio of estimated to actual use. The effective limit is the share times unconstrained use times a factor: the need error under a water quota, and the need error divided by the ratio of estimated to actual use under a proxy quota. Each farmer is evaluated at 1,000 equally likely values of that factor (one from each block of 1,000 of the 1,000 x 1,000 equally likely pairs), and the share is set so that average use is exactly 8 inches. Under trading, the initial allowances change only payments between farmers, not water use, so errors in assessed need cost nothing there.
+The allowances above assume that the regulator knows each farmer's unconstrained use. Here each allowance is also multiplied by an error in assessed need that is uniform between 1 - g and 1 + g, unrelated to demand and to the ratio of estimated to actual use. The effective limit is the share times unconstrained use times a factor: the need error under a water quota, and the need error divided by the ratio of estimated to actual use under a proxy quota. Each farmer is evaluated at 1,000 equally likely values of that factor (one from each block of 1,000 of the 1,000 x 1,000 equally likely pairs), and the share is set so that average use is exactly 8 inches. Under trading, the initial allowances change only payments between farmers, not water use, so errors in assessed need do not lower total profit there.
 
 ```{r}
 #--- equally likely values of (need error) / (ratio of estimated to actual use); h = 0 gives the need error alone ---#
@@ -505,6 +505,28 @@ stopifnot(
 )
 
 dcast(need_error_at_8, prod_het + g + gap_water ~ h, value.var = "extra_cost") %>% rounded()
+```
+
+The direction of this effect depends on the model. With identical farmers whose profit is 24w - w^2 (unconstrained use 12 inches) and average use of 4 inches, every allowance limits use, and an error in assessed need raises the extra cost of estimating use instead of lowering it.
+
+```{r}
+quad_profit <- \(w) 24 * w - w^2
+quad_at_4 <- function(k) {
+  use <- \(s) pmin(12, s * 12 * k)
+  s <- uniroot(\(s) mean(use(s)) - 4, c(0.01, 3), tol = 1e-10)$root
+  data.table(profit = mean(quad_profit(use(s))), all_limited = max(s * 12 * k) < 12)
+}
+quad <- lapply(list(none = c(0, 0), use = c(0, 0.5), need = c(0.5, 0), both = c(0.5, 0.5)), \(gh) quad_at_4(factor_points(gh[1], gh[2])))
+need_error_quadratic <- data.table(
+  extra_cost_need_known = quad$none$profit - quad$use$profit,
+  extra_cost_need_error = quad$need$profit - quad$both$profit
+)
+saveRDS(need_error_quadratic, here::here("Results/need_error_quadratic.rds"))
+
+#--- checks: every allowance limits use, and the need error raises the extra cost ---#
+stopifnot(all(sapply(quad, \(x) x$all_limited)), need_error_quadratic[, extra_cost_need_error > extra_cost_need_known])
+
+need_error_quadratic %>% rounded(3)
 ```
 
 ## Two-farmer examples (Figures 1, 3 and 4)

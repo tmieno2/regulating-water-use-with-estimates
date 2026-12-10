@@ -28,7 +28,7 @@ sum_res <-
 pal_measure <- c(Proxy = "#D55E00", Water = "#0072B2")
 pal_instrument <- c(Quota = "#E69F00", Trading = "#009E73")
 panel_labels <- labeller(
-  u_dev = \(x) paste("Error level:", x),
+  u_dev = \(x) paste0("Average error: ", 100 * as.numeric(x) / 2, "%"),
   prod_het = \(x) paste("Heterogeneity:", x)
 )
 
@@ -73,7 +73,7 @@ eta_data <-
       .[, u_dev := u]
   }) %>%
   rbindlist() %>%
-  .[, med_txt := paste0("Error level: ", u_dev)]
+  .[, med_txt := factor(paste0("Average error: ", 100 * u_dev / 2, "%"), levels = paste0("Average error: ", c(5, 15, 25), "%"))]
 
 g_eta_dist <-
   ggplot(eta_data) +
